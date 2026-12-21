@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Złap kwadrat!</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: system-ui, sans-serif; color: #172033;
+      background: linear-gradient(135deg, #dbeafe, #f5d0fe);
+    }
+    .game {
+      width: min(92vw, 620px); padding: 28px; text-align: center;
+      background: white; border-radius: 22px; box-shadow: 0 18px 55px #25304a22;
+    }
+    h1 { margin: 0 0 8px; }
+    .intro { margin: 0 0 20px; color: #64748b; }
+    .stats { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .stat { min-width: 105px; padding: 10px 16px; border-radius: 12px; background: #f1f5f9; }
+    .stat strong { display: block; font-size: 1.5rem; }
+    button { border: 0; border-radius: 12px; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer; }
+    #start { color: white; background: #4f46e5; }
+    #start:hover { background: #4338ca; }
+    #arena {
+      position: relative; height: 310px; margin-top: 18px; overflow: hidden;
+      border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc;
+    }
+    #target {
+      position: absolute; width: 48px; height: 48px; display: none;
+      border: 0; border-radius: 12px; padding: 0; background: #ec4899;
+      box-shadow: 0 5px 14px #ec489955; transition: left .12s, top .12s, transform .12s;
+    }
+    #target:active { transform: scale(.88); }
+    #message { position: absolute; inset: 0; display: grid; place-items: center; color: #64748b; padding: 20px; }
+    .hint { margin: 14px 0 0; font-size: .9rem; color: #64748b; }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <h1>🎯 Złap kwadrat!</h1>
+    <p class="intro">Klikaj różowy kwadrat, zanim skończy się czas.</p>
+    <section class="stats" aria-live="polite">
+      <div class="stat">Punkty<strong id="score">0</strong></div>
+      <div class="stat">Czas<strong id="time">30</strong></div>
+      <div class="stat">Rekord<strong id="best">0</strong></div>
+    </section>
+    <button id="start">Rozpocznij grę</button>
+    <div id="arena">
+      <div id="message">Kliknij „Rozpocznij grę”, aby zacząć!</div>
+      <button id="target" aria-label="Złap kwadrat"></button>
+    </div>
+    <p class="hint">Im więcej trafień, tym mniejszy i szybszy staje się kwadrat.</p>
+  </main>
+
+  <script>
+    const arena = document.querySelector("#arena");
+    const target = document.querySelector("#target");
+    const scoreEl = document.querySelector("#score");
+    const timeEl = document.querySelector("#time");
+    const bestEl = document.querySelector("#best");
+    const message = document.querySelector("#message");
+    const startBtn = document.querySelector("#start");
+
+    let score = 0, timeLeft = 30, timer = null, playing = false;
+    let best = Number(localStorage.getItem("zlapKwadratBest") || 0);
+    bestEl.textContent = best;
+
+    function moveTarget() {
+      const size = Math.max(22, 48 - Math.floor(score / 5) * 3);
+      target.style.width = size + "px";
+      target.style.height = size + "px";
+      const maxX = arena.clientWidth - size;
+      const maxY = arena.clientHeight - size;
+      target.style.left = Math.random() * maxX + "px";
+      target.style.top = Math.random() * maxY + "px";
+      target.style.background = `hsl(${Math.random() * 360}, 80%, 58%)`;
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(timer);
+      target.style.display = "none";
+      message.style.display = "grid";
+      message.textContent = `Koniec gry! Zdobywasz ${score} pkt. ${score > best ? "Nowy rekord! 🏆" : "Spróbuj pobić rekord!"}`;
+      startBtn.textContent = "Zagraj ponownie";
+      if (score > best) {
+        best = score;
+        localStorage.setItem("zlapKwadratBest", best);
+        bestEl.textContent = best;
+      }
+    }
+
+    function startGame() {
+      clearInterval(timer);
+      score = 0;
+      timeLeft = 30;
+      playing = true;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      message.style.display = "none";
+      target.style.display = "block";
+      startBtn.textContent = "Restart";
+      moveTarget();
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    target.addEventListener("click", () => {
+      if (!playing) return;
+      score++;
+      scoreEl.textContent = score;
+      moveTarget();
+    });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
